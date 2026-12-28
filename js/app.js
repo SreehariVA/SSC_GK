@@ -979,9 +979,12 @@ function renderCurrentQuestion() {
       classes = 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-100 ring-1 ring-indigo-600';
       badgeClasses = 'bg-indigo-600 text-white';
     }
+    if (isPractice && selected !== undefined) {
+      classes = classes.replace(' hover:border-indigo-400 dark:hover:border-indigo-500', '') + ' cursor-not-allowed';
+    }
 
     return `
-      <button onclick="selectOption(${i})" class="w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-3.5 ${classes}">
+      <button onclick="selectOption(${i})" ${isPractice && selected !== undefined ? 'disabled' : ''} class="w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-3.5 ${classes}">
         <span class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeClasses}">
           ${letters[i]}
         </span>
@@ -1001,15 +1004,21 @@ function renderCurrentQuestion() {
     panel.classList.add('hidden');
   }
 
+  const clearAnswerBtn = document.getElementById('clearAnswerBtn');
+  const isAnswerLocked = isPractice && selected !== undefined;
+  clearAnswerBtn.disabled = isAnswerLocked;
+  clearAnswerBtn.title = isAnswerLocked ? 'Practice answers cannot be changed after feedback is shown' : '';
+
   // Prev / Next buttons
   document.getElementById('prevBtn').disabled = idx === 0;
   document.getElementById('nextBtnLabel').textContent = idx === total - 1 ? 'Submit' : 'Next';
 }
 
 function selectOption(optionIndex) {
-  clearTimeout(autoAdvanceTimeout);
   const q = getCurrentQuestion();
   if (!q) return;
+  if (activeSession.mode === 'practice' && activeSession.answers[q.id] !== undefined) return;
+  clearTimeout(autoAdvanceTimeout);
 
   activeSession.answers[q.id] = optionIndex;
   saveTopicAnswerRecord(q.id, optionIndex === getSessionOptionOrder(activeSession, q).indexOf(q.answer));
@@ -1029,6 +1038,7 @@ function selectOption(optionIndex) {
 function clearCurrentAnswer() {
   const q = getCurrentQuestion();
   if (!q) return;
+  if (activeSession.mode === 'practice' && activeSession.answers[q.id] !== undefined) return;
   delete activeSession.answers[q.id];
   persistSession();
   renderCurrentQuestion();
